@@ -1,0 +1,74 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin Login - Farmgate Marketplace</title>
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#eef4de;font-family:system-ui,Segoe UI,Arial,Helvetica,sans-serif}
+    .page-shell{width:min(460px,100%);padding:32px 28px;background:#fff;border:1px solid #d8e0be;border-radius:24px;box-shadow:0 24px 60px rgba(30,55,20,0.12);margin:16px}
+    .topbar{display:flex;justify-content:flex-end;margin-bottom:18px}
+    .topbar a{display:inline-flex;padding:12px 18px;border-radius:999px;background:#fff;color:#2e7b32;text-decoration:none;border:1px solid #2e7b32;font-weight:700;transition:background .2s ease, color .2s ease}
+    .topbar a:hover{background:#e9f1de}
+    h1{margin-top:0;color:#235a1e;text-align:center}
+    .admin-badge{text-align:center;color:#2e7b32;font-weight:600;font-size:0.9em;margin-bottom:16px}
+    form{display:grid;gap:14px}
+    label{display:block;font-weight:600;color:#3b5328}
+    input,button{font:inherit;width:100%;padding:12px 14px;border:1px solid #d8e0be;border-radius:12px;background:#fbfbf2}
+    button{background:#2e7b32;color:#fff;cursor:pointer}
+    button:hover{background:#246128}
+    p{margin-top:16px;color:#425b2b;text-align:center;font-size:0.9em}
+    .error{color:#c41c3b;background:#ffe6eb;padding:12px;border-radius:8px;margin-bottom:16px;text-align:center;display:none}
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <div class="topbar"><a href="index.html">🏠 Home</a></div>
+    <h1>Admin Portal</h1>
+    <div class="admin-badge">🔐 Administrator Access</div>
+    <div id="error" class="error"></div>
+    <form id="form">
+      <label>Username <input id="username" name="username" required placeholder="Enter admin username"></label>
+      <label>Password <input id="password" name="password" type="password" required placeholder="Enter password"></label>
+      <button type="submit">Login</button>
+    </form>
+  </div>
+
+  <script>
+    document.getElementById('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+      const errorEl = document.getElementById('error');
+      
+      if (!username || !password) {
+        errorEl.textContent = 'Username and password are required';
+        errorEl.style.display = 'block';
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+        
+        if (data.ok && data.token) {
+          localStorage.setItem('admin_token', data.token);
+          window.location = 'admin-dashboard.html';
+        } else {
+          errorEl.textContent = data.error || 'Login failed';
+          errorEl.style.display = 'block';
+        }
+      } catch (err) {
+        console.error(err);
+        errorEl.textContent = 'Network error';
+        errorEl.style.display = 'block';
+      }
+    });
+  </script>
+</body>
+</html>

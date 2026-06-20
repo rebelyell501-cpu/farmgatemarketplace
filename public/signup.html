@@ -1,0 +1,326 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sign up - Farm Directory</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-sA+e2z0b1n0q7aK2YkQm3a1Wg0i3bYkGk6t7f3mNf3o=" crossorigin=""/>
+  <style>
+    body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#eef4de;font-family:system-ui,Segoe UI,Arial,Helvetica,sans-serif}
+    .page-shell{width:min(860px,100%);padding:28px 30px 32px;background:#fff;border:1px solid #d8e0be;border-radius:30px;box-shadow:0 24px 60px rgba(30,55,20,0.12);margin:16px}
+    .topbar{display:flex;justify-content:flex-end;margin-bottom:14px}
+    .topbar a{display:inline-flex;padding:10px 16px;border-radius:999px;background:#fff;color:#2e7b32;text-decoration:none;border:1px solid #2e7b32;font-weight:700}
+    .topbar a:hover{background:#e9f1de}
+    #map{height:260px;margin-top:12px;border:1px solid #ddd;border-radius:14px}
+    h1{margin-top:0;color:#235a1e}
+    form{display:grid;gap:14px}
+    label{display:block;font-weight:600;color:#3b5328}
+    input,textarea,select,button{font:inherit;width:100%;padding:12px 14px;border:1px solid #d8e0be;border-radius:12px;background:#fbfbf2}
+    button{background:#2e7b32;color:#fff;cursor:pointer}
+    button:hover{background:#246128}
+    .products-wrap{display:grid;gap:8px}
+    .product-row{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}
+    .product-row input[type="checkbox"]{width:auto;padding:0;margin:0;transform:scale(1.1)}
+    .product-row input[type="text"]{width:100%}
+    .secondary-btn{background:#f1f6e7;color:#2f5f27;border:1px solid #b8c89b}
+    .secondary-btn:hover{background:#e2edd3}
+    .mini-btn{width:auto;padding:8px 10px;border-radius:10px;background:#fff;color:#8a2f2f;border:1px solid #d7aaaa;cursor:pointer}
+    .mini-btn:hover{background:#fff3f3}
+  </style>
+  <style>
+    .produce-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:8px}
+    .produce-item{display:flex;align-items:center;gap:8px;padding:8px;background:#fbfbf2;border:1px solid #d8e0be;border-radius:8px}
+    .produce-item input[type="checkbox"]{width:auto;margin:0;transform:scale(1)}
+    .produce-item label{margin:0;font-weight:500;cursor:pointer}
+    .product-item{display:grid;grid-template-columns:1fr auto 1fr auto;gap:12px;align-items:center;padding:10px;background:#fff;border-radius:6px;border-bottom:1px solid #e5e5e5}
+    .product-item input[type="number"]{width:100%;padding:8px;border:1px solid #d8e0be;border-radius:6px}
+    .product-description-input{width:100%;padding:8px;border:1px solid #d8e0be;border-radius:6px;font-family:inherit;resize:vertical;min-height:60px;font-size:13px}
+    .product-delete-btn{background:#d32f2f;color:#fff;border:none;padding:6px 10px;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;justify-self:end}
+    .product-delete-btn:hover{background:#b71c1c}
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <div class="topbar"><a href="index.html">🏠 Home</a></div>
+    <h1>Sign up your farm or market</h1>
+    <form id="form">
+    <label>Name <input name="name" required></label>
+    <label>Username <input name="username" required placeholder="e.g. greenvalleyfarm"></label>
+    <label>Password <input name="password" type="password" required minlength="6" placeholder="At least 6 characters"></label>
+    <label>Type <select name="type"><option value="farm">Farm</option><option value="farmgate">Farmgate</option><option value="market">Market</option></select></label>
+    <label>Description <textarea name="description"></textarea></label>
+    <label>Address <input id="address" name="address"></label>
+    <div style="margin-top:6px">
+      <button type="button" id="locate">Locate address</button>
+      <button type="button" id="geolocate">Use my location</button>
+    </div>
+    <label>Phone <input name="phone"></label>
+    <label>Email <input name="email" type="email"></label>
+    <fieldset style="border:none;padding:0;margin:0">
+      <legend style="font-weight:600;color:#3b5328;margin-bottom:8px">What do you produce? (select all that apply)</legend>
+      <div class="produce-grid">
+        <div class="produce-item"><input type="checkbox" name="produce" value="Tomatoes" id="p-tomatoes"><label for="p-tomatoes">Tomatoes</label></div>
+        <div class="produce-item"><input type="checkbox" name="produce" value="Lettuce" id="p-lettuce"><label for="p-lettuce">Lettuce</label></div>
+        <div class="produce-item"><input type="checkbox" name="produce" value="Carrots" id="p-carrots"><label for="p-carrots">Carrots</label></div>
+        <div class="produce-item"><input type="checkbox" name="produce" value="Potatoes" id="p-potatoes"><label for="p-potatoes">Potatoes</label></div>
+        <div class="produce-item"><input type="checkbox" name="produce" value="Onions" id="p-onions"><label for="p-onions">Onions</label></div>
+        <div class="produce-item"><input type="checkbox" name="produce" value="Peppers" id="p-peppers"><label for="p-peppers">Peppers</label></div>
+        <div class="produce-item"><input type="checkbox" name="produce" value="Cucumbers" id="p-cucumbers"><label for="p-cucumbers">Cucumbers</label></div>
+        <div class="produce-item"><input type="checkbox" name="produce" value="Beans" id="p-beans"><label for="p-beans">Beans</label></div>
+        <div class="produce-item"><input type="checkbox" name="produce" value="Peas" id="p-peas"><label for="p-peas">Peas</label></div>
+        <div class="produce-item"><input type="checkbox" name="produce" value="Corn" id="p-corn"><label for="p-corn">Corn</label></div>
+        <div class="produce-item"><input type="checkbox" name="produce" value="Apples" id="p-apples"><label for="p-apples">Apples</label></div>
+        <div class="produce-item"><input type="checkbox" name="produce" value="Berries" id="p-berries"><label for="p-berries">Berries</label></div>
+        <div class="produce-item"><input type="checkbox" name="produce" value="Peaches" id="p-peaches"><label for="p-peaches">Peaches</label></div>
+        <div class="produce-item"><input type="checkbox" name="produce" value="Grapes" id="p-grapes"><label for="p-grapes">Grapes</label></div>
+        <div class="produce-item"><input type="checkbox" name="produce" value="Melons" id="p-melons"><label for="p-melons">Melons</label></div>
+        <div class="produce-item"><input type="checkbox" name="produce" value="Eggs" id="p-eggs"><label for="p-eggs">Eggs</label></div>
+        <div class="produce-item"><input type="checkbox" name="produce" value="Milk" id="p-milk"><label for="p-milk">Milk</label></div>
+        <div class="produce-item"><input type="checkbox" name="produce" value="Cheese" id="p-cheese"><label for="p-cheese">Cheese</label></div>
+        <div class="produce-item"><input type="checkbox" name="produce" value="Butter" id="p-butter"><label for="p-butter">Butter</label></div>
+        <div class="produce-item"><input type="checkbox" name="produce" value="Honey" id="p-honey"><label for="p-honey">Honey</label></div>
+        <div class="produce-item"><input type="checkbox" name="produce" value="Jam" id="p-jam"><label for="p-jam">Jam</label></div>
+        <div class="produce-item"><input type="checkbox" name="produce" value="Bread" id="p-bread"><label for="p-bread">Bread</label></div>
+        <div class="produce-item"><input type="checkbox" name="produce" value="Meat" id="p-meat"><label for="p-meat">Meat</label></div>
+        <div class="produce-item"><input type="checkbox" name="produce" value="Fish" id="p-fish"><label for="p-fish">Fish</label></div>
+        <div class="produce-item"><input type="checkbox" name="produce" value="Herbs" id="p-herbs"><label for="p-herbs">Herbs</label></div>
+        <div class="produce-item"><input type="checkbox" name="produce" value="Basil" id="p-basil"><label for="p-basil">Basil</label></div>
+        <div class="produce-item"><input type="checkbox" name="produce" value="Flowers" id="p-flowers"><label for="p-flowers">Flowers</label></div>
+        <div class="produce-item"><input type="checkbox" name="produce" value="other" id="p-other"><label for="p-other">Other</label></div>
+      </div>
+      <div id="customProduceWrap" style="display:none;margin-top:12px">
+        <label>Custom produce items (comma-separated)
+          <input id="customProduce" name="customProduce" placeholder="e.g. Asparagus, Heirloom Tomatoes, Quail Eggs">
+        </label>
+      </div>
+    </fieldset>
+    
+    <fieldset style="border:none;padding:0;margin:0">
+      <legend style="font-weight:600;color:#3b5328;margin-bottom:12px">Your Products</legend>
+      <div id="selectedProductsContainer" style="display:none;border:1px solid #d8e0be;border-radius:8px;padding:12px;background:#fbfbf2">
+        <div style="display:grid;grid-template-columns:1fr auto 1fr auto;gap:12px;margin-bottom:12px;font-weight:600;color:#3b5328;border-bottom:1px solid #d8e0be;padding-bottom:8px">
+          <div>Product Name</div>
+          <div>Price ($)</div>
+          <div>Description</div>
+          <div style="text-align:right">Delete</div>
+        </div>
+        <div id="selectedProductsList"></div>
+      </div>
+      <div id="noProductsMsg" style="text-align:center;color:#888;padding:12px;background:#fbfbf2;border-radius:8px;border:1px dashed #d8e0be">Select products above to set prices</div>
+    </fieldset>
+    
+    <button type="submit">Submit</button>
+  </form>
+  <div id="formErrors" class="error" aria-live="polite"></div>
+  <div id="result" class="success"></div>
+  <div id="map"></div>
+  </div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-o9N1j8kGk2bQY6Q8rH1k0s8m3e1sG6nY2pYg/2a0j2s=" crossorigin=""></script>
+  <script>
+    let map, marker;
+    let selectedProducts = []; // Array to track products with prices
+    
+    function initMap() {
+      if (map) return;
+      map = L.map('map').setView([0,0], 2);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' }).addTo(map);
+    }
+    function setMarker(lat, lng, label) {
+      initMap();
+      if (marker) marker.remove();
+      marker = L.marker([lat, lng]).addTo(map).bindPopup(label || '').openPopup();
+      map.setView([lat, lng], 14);
+    }
+
+    async function geocodeAddress(address) {
+      if (!address) return null;
+      try {
+        const res = await fetch('/api/geocode?address=' + encodeURIComponent(address));
+        if (!res.ok) return null;
+        return await res.json();
+      } catch (e) { console.error(e); return null; }
+    }
+
+    function showErrors(errs){
+      const el = document.getElementById('formErrors');
+      if (!errs || errs.length===0) { el.innerText=''; return true; }
+      el.innerText = errs.join('; ');
+      return false;
+    }
+
+    document.getElementById('locate').addEventListener('click', async () => {
+      const address = document.getElementById('address').value.trim();
+      if (!address) { alert('Enter an address first'); return; }
+      const g = await geocodeAddress(address);
+      if (!g) { alert('Address not found'); return; }
+      setMarker(g.lat, g.lng, address);
+    });
+
+    document.getElementById('geolocate').addEventListener('click', () => {
+      if (!navigator.geolocation) { alert('Geolocation not supported'); return; }
+      navigator.geolocation.getCurrentPosition(pos => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        setMarker(lat, lng, 'Your location');
+      }, err => { alert('Unable to retrieve location: ' + err.message); }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+    });
+
+    const otherCheckbox = document.getElementById('p-other');
+    const customProduceWrap = document.getElementById('customProduceWrap');
+    const customProduceInput = document.getElementById('customProduce');
+    
+    function syncCustomProduceVisibility() {
+      const isOtherChecked = otherCheckbox.checked;
+      customProduceWrap.style.display = isOtherChecked ? 'block' : 'none';
+      if (!isOtherChecked) customProduceInput.value = '';
+    }
+    
+    otherCheckbox.addEventListener('change', syncCustomProduceVisibility);
+    
+    function getSelectedProduceNames(formEl) {
+      const checkboxes = Array.from(formEl.querySelectorAll('input[name="produce"]:checked'));
+      let items = checkboxes.map(cb => cb.value).filter(v => v !== 'other');
+      
+      // Add custom produce if "other" is checked
+      if (otherCheckbox.checked) {
+        const customText = customProduceInput.value.trim();
+        if (customText) {
+          const customItems = customText.split(',').map(item => item.trim()).filter(Boolean);
+          items = items.concat(customItems);
+        }
+      }
+      
+      return items;
+    }
+    
+    function updateProductsList(formEl) {
+      const newNames = getSelectedProduceNames(formEl);
+      
+      // Remove products that are no longer selected
+      selectedProducts = selectedProducts.filter(p => newNames.includes(p.name));
+      
+      // Add new products that were just selected
+      newNames.forEach(name => {
+        if (!selectedProducts.find(p => p.name === name)) {
+          selectedProducts.push({ name, category: 'Produce', price: 0, description: '' });
+        }
+      });
+      
+      // Render the products list
+      renderProductsList();
+    }
+    
+    function renderProductsList() {
+      const container = document.getElementById('selectedProductsContainer');
+      const list = document.getElementById('selectedProductsList');
+      const noMsg = document.getElementById('noProductsMsg');
+      
+      if (selectedProducts.length === 0) {
+        container.style.display = 'none';
+        noMsg.style.display = 'block';
+        return;
+      }
+      
+      container.style.display = 'block';
+      noMsg.style.display = 'none';
+      
+      list.innerHTML = selectedProducts.map((p, idx) => `
+        <div class="product-item">
+          <div style="font-weight:500">${p.name}</div>
+          <input type="number" step="0.01" min="0" value="${p.price}" 
+            data-idx="${idx}"
+            class="product-price-input"
+            placeholder="0.00">
+          <textarea class="product-description-input" 
+            data-idx="${idx}"
+            maxlength="100"
+            placeholder="Description (max 100 characters)">${p.description}</textarea>
+          <button type="button" class="product-delete-btn" data-idx="${idx}" data-name="${p.name}">Delete</button>
+        </div>
+      `).join('');
+      
+      // Re-attach event listeners
+      list.querySelectorAll('.product-price-input').forEach(input => {
+        input.addEventListener('change', (e) => {
+          const idx = parseInt(e.target.dataset.idx);
+          selectedProducts[idx].price = parseFloat(e.target.value) || 0;
+          renderProductsList();
+        });
+      });
+      
+      list.querySelectorAll('.product-description-input').forEach(textarea => {
+        textarea.addEventListener('change', (e) => {
+          const idx = parseInt(e.target.dataset.idx);
+          selectedProducts[idx].description = e.target.value;
+          renderProductsList();
+        });
+      });
+      
+      list.querySelectorAll('.product-delete-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const idx = parseInt(e.target.dataset.idx);
+          const productName = e.target.dataset.name;
+          if (confirm(`Delete ${productName}?`)) {
+            selectedProducts.splice(idx, 1);
+            // Uncheck the checkbox for this product
+            const checkboxId = 'p-' + productName.toLowerCase().replace(/\s+/g, '-');
+            const checkbox = document.getElementById(checkboxId);
+            if (checkbox) checkbox.checked = false;
+            renderProductsList();
+          }
+        });
+      });
+    }
+    
+    // Update products list when any produce checkbox changes
+    document.querySelectorAll('input[name="produce"]').forEach(cb => {
+      cb.addEventListener('change', () => {
+        updateProductsList(document.getElementById('form'));
+      });
+    });
+    
+    // Update when custom produce changes
+    customProduceInput.addEventListener('change', () => {
+      updateProductsList(document.getElementById('form'));
+    });
+
+    document.getElementById('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fm = new FormData(e.target);
+      const obj = Object.fromEntries(fm.entries());
+      // simple client-side validation
+      const errors = [];
+      if (!obj.name || !obj.name.trim()) errors.push('Name is required');
+      if (!obj.username || !obj.username.trim()) errors.push('Username is required');
+      if (!obj.password || obj.password.length < 6) errors.push('Password must be at least 6 characters');
+      if (obj.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(obj.email)) errors.push('Email is invalid');
+      if (!selectedProducts.length) errors.push('Select at least one product');
+      if (!showErrors(errors)) return;
+      
+      const payload = { 
+        name: obj.name, 
+        username: obj.username, 
+        password: obj.password, 
+        type: obj.type, 
+        description: obj.description, 
+        address: obj.address, 
+        lat: obj.lat ? Number(obj.lat) : null, 
+        lng: obj.lng ? Number(obj.lng) : null, 
+        phone: obj.phone, 
+        email: obj.email, 
+        products: selectedProducts.map(p => ({ name: p.name, category: p.category, price: p.price || 0 }))
+      };
+      const res = await fetch('/api/signup', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+      const data = await res.json();
+      if (data.ok && data.token) {
+        localStorage.setItem('fd_token', data.token);
+        localStorage.setItem('fd_vendor', data.id);
+        window.location = 'dashboard.html';
+      } else {
+        showErrors([data.error || 'Signup failed']);
+      }
+    });
+  </script>
+</body>
+</html>

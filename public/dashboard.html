@@ -1,0 +1,113 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Dashboard</title>
+  <link rel="stylesheet" href="/styles.css">
+  <style>img{max-width:200px;display:block;margin:8px 0}</style>
+</head>
+<body>
+  <h1>Vendor Dashboard</h1>
+  <div id="info">Loading...</div>
+  <h2>Profile</h2>
+  <form id="profileForm">
+    <label>Name <input name="name"></label>
+    <label>Type <select name="type"><option value="farm">Farm</option><option value="market">Market</option></select></label>
+    <label>Description <textarea name="description"></textarea></label>
+    <label>Address <input name="address"></label>
+    <label>Phone <input name="phone"></label>
+    <label>Email <input name="email" type="email"></label>
+    <button type="submit">Save profile</button>
+  </form>
+
+  <h2>Upload Image</h2>
+  <form id="uploadForm" enctype="multipart/form-data">
+    <input type="file" name="image" accept="image/*" required />
+    <button type="submit">Upload</button>
+  </form>
+  <div id="msg" class="error" aria-live="polite"></div>
+  <div id="products" class="card"></div>
+  <p><a href="index.html">Back to listings</a></p>
+  <script>
+    const token = localStorage.getItem('fd_token');
+    if (!token) { window.location = 'login.html'; }
+    async function load() {
+      const res = await fetch('/api/me', { headers: { Authorization: 'Bearer ' + token } });
+      if (!res.ok) { localStorage.removeItem('fd_token'); window.location='login.html'; return; }
+      const me = await res.json();
+      const info = document.getElementById('info');
+      info.innerHTML = `<strong>${me.name}</strong> (${me.type})<div>${me.description||''}</div>`;
+      if (me.image) info.innerHTML += `<div><img src="${me.image}" alt="image"/></div>`;
+
+      // populate profile form
+      const pf = document.getElementById('profileForm');
+      pf.name.value = me.name || '';
+      pf.type.value = me.type || 'farm';
+      pf.description.value = me.description || '';
+      pf.address.value = me.address || '';
+      pf.phone.value = me.phone || '';
+      pf.email.value = me.email || '';
+
+      // show products
+      const prodDiv = document.getElementById('products');
+      prodDiv.innerHTML = '';
+      if (me.products && me.products.length) {
+        me.products.forEach(p => {
+          const row = document.createElement('div');
+          row.innerHTML = `<strong>${p.name}</strong> (${p.category}) — $${p.price} <button data-id="${p.id}" class="del">Delete</button>`;
+          prodDiv.appendChild(row);
+        });
+        prodDiv.querySelectorAll('.del').forEach(btn => btn.addEventListener('click', async (e) => {
+          const pid = e.target.getAttribute('data-id');
+          const id = localStorage.getItem('fd_vendor');
+          const r = await fetch(`/api/vendors/${id}/products/${pid}`, { method: 'DELETE', headers: { Authorization: 'Bearer ' + token } });
+          const j = await r.json();
+          if (j.ok) load(); else alert(JSON.stringify(j));
+        }));
+      } else {
+        prodDiv.innerHTML = '<p>No products yet.</p>';
+      }
+    }
+    load().catch(e=>{console.error(e);});
+
+    document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const id = localStorage.getItem('fd_vendor');
+      const res = await fetch('/api/vendors/' + id + '/upload', { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: fd });
+      const j = await res.json();
+      if (j.ok) {
+        document.getElementById('msg').innerText = 'Uploaded: ' + j.url;
+        load();
+      } else {
+        document.getElementById('msg').innerText = JSON.stringify(j);
+      }
+    });
+
+    document.getElementById('profileForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fm = new FormData(e.target);
+      const obj = Object.fromEntries(fm.entries());
+      const res = await fetch('/api/me', { method: 'PUT', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(obj) });
+      if (!res.ok) { alert('Error saving'); return; }
+      const j = await res.json();
+      document.getElementById('msg').innerText = 'Profile saved';
+      load();
+    });
+
+    // add product UI
+    const addForm = document.createElement('form');
+    addForm.innerHTML = `\n      <h3>Add product</h3>\n      <label>Name <input name="name" required></label>\n      <label>Category <input name="category"></label>\n      <label>Price <input name="price" type="number" step="0.01"></label>\n      <label>Description <input name="description"></label>\n      <button type="submit">Add</button>\n    `;
+    document.body.insertBefore(addForm, document.getElementById('msg'));
+    addForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const obj = Object.fromEntries(new FormData(e.target).entries());
+      const id = localStorage.getItem('fd_vendor');
+      const res = await fetch('/api/vendors/' + id + '/products', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: obj.name, category: obj.category, price: Number(obj.price||0), description: obj.description }) });
+      const j = await res.json();
+      if (j.id) { document.getElementById('msg').innerText = 'Product added'; load(); } else { alert(JSON.stringify(j)); }
+    });
+  </script>
+</body>
+</html>

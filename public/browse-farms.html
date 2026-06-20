@@ -1,0 +1,252 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Browse Farms - Farmgate Marketplace</title>
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    body { margin: 0; min-height: 100vh; background: #eef4de; font-family: system-ui, Segoe UI, Arial, Helvetica, sans-serif; }
+    .page-header { background: linear-gradient(135deg, #2e7b32 0%, #1f4f16 100%); color: white; padding: 32px 20px; text-align: center; }
+    .page-header h1 { margin: 0; font-size: 2.4em; }
+    .page-header p { margin: 8px 0 0; opacity: 0.95; }
+    .container { max-width: 1000px; margin: 0 auto; padding: 20px; }
+    .controls-box { background: white; padding: 20px; border-radius: 12px; border: 1px solid #d8e0be; margin-bottom: 24px; display: grid; gap: 12px; }
+    .controls-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .controls-row label { font-weight: 600; color: #3b5328; }
+    .controls-row select, .controls-row input { padding: 10px 12px; border: 1px solid #d8e0be; border-radius: 8px; font-family: inherit; font-size: 1em; }
+    .controls-row button { padding: 10px 16px; background: #2e7b32; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    .controls-row button:hover { background: #246128; }
+    .controls-row button.secondary { background: #f1f6e7; color: #2f5f27; border: 1px solid #b8c89b; }
+    .controls-row button.secondary:hover { background: #e2edd3; }
+    .farms-list { display: grid; gap: 16px; }
+    .farm-card { background: white; border: 1px solid #d8e0be; border-radius: 12px; padding: 20px; display: flex; gap: 20px; align-items: flex-start; }
+    .farm-image { flex-shrink: 0; width: 120px; height: 120px; background: #f0f5eb; border-radius: 8px; overflow: hidden; }
+    .farm-image img { width: 100%; height: 100%; object-fit: cover; }
+    .farm-info { flex: 1; }
+    .farm-info h3 { margin: 0 0 6px; color: #1f4f16; font-size: 1.3em; }
+    .farm-type { display: inline-block; font-size: 0.85em; background: #e8f2e0; color: #2f5f27; padding: 4px 10px; border-radius: 12px; margin-bottom: 8px; }
+    .farm-products { color: #5a6e52; font-size: 0.95em; margin: 8px 0; }
+    .farm-distance { font-weight: 600; color: #2e7b32; margin: 8px 0; }
+    .farm-location { color: #7a8d6e; font-size: 0.9em; margin: 8px 0; }
+    .farm-contact { display: flex; gap: 16px; margin-top: 12px; font-size: 0.9em; }
+    .farm-contact a { color: #2e7b32; text-decoration: none; font-weight: 500; }
+    .farm-contact a:hover { text-decoration: underline; }
+    .no-farms { text-align: center; padding: 40px 20px; color: #7a8d6e; }
+    .loading { text-align: center; padding: 40px 20px; color: #7a8d6e; }
+    .back-link { display: inline-block; margin-bottom: 20px; color: #2e7b32; text-decoration: none; font-weight: 500; }
+    .back-link:hover { text-decoration: underline; }
+    .topbar-browse { display: flex; justify-content: flex-end; padding: 16px 20px; background: white; border-bottom: 1px solid #d8e0be; }
+    .topbar-browse a { display: inline-flex; padding: 10px 16px; border-radius: 999px; background: #f1f6e7; color: #2e7b32; text-decoration: none; border: 1px solid #b8c89b; font-weight: 600; cursor: pointer; }
+    .topbar-browse a:hover { background: #e2edd3; }
+  </style>
+</head>
+<body>
+  <div class="topbar-browse">
+    <a href="index.html">🏠 Home</a>
+  </div>
+  <div class="page-header">
+    <h1>Browse Farms</h1>
+    <p>Discover local farms and farmgate producers in your area</p>
+  </div>
+  
+  <div class="container">
+    <a href="index.html" class="back-link">← Back to home</a>
+    
+    <div class="controls-box">
+      <div class="controls-row">
+        <label for="sortBy">Sort by:</label>
+        <select id="sortBy">
+          <option value="alphabetical">Alphabetical (A-Z)</option>
+          <option value="distance">Distance (nearest first)</option>
+        </select>
+        <label for="maxDistance">Max distance (km):</label>
+        <input type="number" id="maxDistance" min="1" placeholder="Any" style="width: 110px;">
+        
+        <button id="getLocation" class="secondary">📍 Use my location</button>
+        <input type="text" id="locationInput" placeholder="Or enter your location..." style="flex: 1; max-width: 300px;">
+        <button id="setLocation">Set location</button>
+      </div>
+      <div id="locationStatus" style="color: #7a8d6e; font-size: 0.9em;"></div>
+    </div>
+    
+    <div id="farmsList" class="farms-list"></div>
+  </div>
+
+  <script>
+    let allFarms = [];
+    let userLocation = null;
+    
+    const sortSelect = document.getElementById('sortBy');
+    const maxDistanceInput = document.getElementById('maxDistance');
+    const getLocationBtn = document.getElementById('getLocation');
+    const locationInput = document.getElementById('locationInput');
+    const setLocationBtn = document.getElementById('setLocation');
+    const locationStatus = document.getElementById('locationStatus');
+    const farmsList = document.getElementById('farmsList');
+
+    function escapeHtml(value) {
+      return String(value || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function distanceBetween(lat1, lng1, lat2, lng2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLng = (lng2 - lng1) * Math.PI / 180;
+      const a = Math.sin(dLat/2) * Math.sin(dLat/2) + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng/2) * Math.sin(dLng/2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+      return R * c;
+    }
+
+    async function geocodeAddress(address) {
+      if (!address) return null;
+      try {
+        const res = await fetch('/api/geocode?address=' + encodeURIComponent(address));
+        if (!res.ok) return null;
+        return await res.json();
+      } catch (e) { console.error(e); return null; }
+    }
+
+    async function loadFarms() {
+      try {
+        const res = await fetch('/api/listings?type=farm&limit=999');
+        if (!res.ok) throw new Error('Failed to load farms');
+        allFarms = await res.json();
+        renderFarms();
+      } catch (err) {
+        console.error(err);
+        farmsList.innerHTML = '<div class="no-farms">Failed to load farms. Please try again.</div>';
+      }
+    }
+
+    function renderFarms() {
+      if (!allFarms.length) {
+        farmsList.innerHTML = '<div class="no-farms">No farms found.</div>';
+        return;
+      }
+
+      let farmsToDisplay = [...allFarms];
+      
+      // Calculate distances if location is set
+      if (userLocation && userLocation.lat && userLocation.lng) {
+        farmsToDisplay = farmsToDisplay.map(farm => ({
+          ...farm,
+          distance: farm.lat && farm.lng ? distanceBetween(userLocation.lat, userLocation.lng, farm.lat, farm.lng) : null
+        }));
+      }
+
+      // Apply distance filter only when we have a location
+      const maxDistance = Number(maxDistanceInput.value);
+      if (userLocation && Number.isFinite(maxDistance) && maxDistance > 0) {
+        farmsToDisplay = farmsToDisplay.filter(farm => farm.distance !== null && farm.distance <= maxDistance);
+      }
+
+      // Sort
+      const sortBy = sortSelect.value;
+      if (sortBy === 'alphabetical') {
+        farmsToDisplay.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+      } else if (sortBy === 'distance') {
+        if (userLocation && userLocation.lat && userLocation.lng) {
+          farmsToDisplay.sort((a, b) => (a.distance || Infinity) - (b.distance || Infinity));
+        }
+      }
+
+      // Render
+      farmsList.innerHTML = farmsToDisplay.map(farm => {
+        const products = farm.products && Array.isArray(farm.products) 
+          ? [...new Set(farm.products.map(p => p.name))].slice(0, 5).join(', ')
+          : 'No products listed';
+        
+        let distanceHtml = '';
+        if (farm.distance !== undefined && farm.distance !== null) {
+          distanceHtml = `<div class="farm-distance">📍 ${farm.distance.toFixed(1)} km away</div>`;
+        }
+
+        let contactHtml = '';
+        if (farm.phone || farm.email) {
+          let contacts = [];
+          if (farm.phone) contacts.push(`<a href="tel:${escapeHtml(farm.phone)}">${escapeHtml(farm.phone)}</a>`);
+          if (farm.email) contacts.push(`<a href="mailto:${escapeHtml(farm.email)}">${escapeHtml(farm.email)}</a>`);
+          contactHtml = `<div class="farm-contact">${contacts.join(' • ')}</div>`;
+        }
+
+        let imageHtml = '';
+        if (farm.image) {
+          imageHtml = `<img src="${escapeHtml(farm.image)}" alt="${escapeHtml(farm.name)}">`;
+        }
+
+        return `
+          <div class="farm-card">
+            <div class="farm-image">${imageHtml}</div>
+            <div class="farm-info">
+              <h3>${escapeHtml(farm.name)}</h3>
+              <span class="farm-type">${escapeHtml(farm.type || 'Farm')}</span>
+              ${farm.description ? `<p style="margin: 8px 0; color: #5a6e52;">${escapeHtml(farm.description)}</p>` : ''}
+              <div class="farm-products"><strong>Products:</strong> ${escapeHtml(products)}</div>
+              ${farm.address ? `<div class="farm-location">📌 ${escapeHtml(farm.address)}</div>` : ''}
+              ${distanceHtml}
+              ${contactHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    getLocationBtn.addEventListener('click', () => {
+      if (!navigator.geolocation) {
+        locationStatus.textContent = '❌ Geolocation not supported in your browser';
+        return;
+      }
+      locationStatus.textContent = '📍 Getting your location...';
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          userLocation = { 
+            lat: pos.coords.latitude, 
+            lng: pos.coords.longitude,
+            accuracy: pos.coords.accuracy
+          };
+          const accuracyText = pos.coords.accuracy ? ` (±${Math.round(pos.coords.accuracy)}m accuracy)` : '';
+          locationStatus.textContent = `✓ Using your location (${userLocation.lat.toFixed(6)}, ${userLocation.lng.toFixed(6)})${accuracyText}`;
+          renderFarms();
+        },
+        err => {
+          locationStatus.textContent = `❌ Unable to get location: ${err.message}`;
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
+    });
+
+    setLocationBtn.addEventListener('click', async () => {
+      const address = locationInput.value.trim();
+      if (!address) {
+        locationStatus.textContent = 'Please enter an address';
+        return;
+      }
+      locationStatus.textContent = '🔍 Finding location...';
+      const coords = await geocodeAddress(address);
+      if (coords) {
+        userLocation = coords;
+        locationStatus.textContent = `✓ Using location: ${escapeHtml(address)}`;
+        renderFarms();
+      } else {
+        locationStatus.textContent = '❌ Address not found';
+      }
+    });
+
+    locationInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') setLocationBtn.click();
+    });
+
+    sortSelect.addEventListener('change', renderFarms);
+    maxDistanceInput.addEventListener('input', renderFarms);
+
+    // Load on page load
+    loadFarms();
+  </script>
+</body>
+</html>

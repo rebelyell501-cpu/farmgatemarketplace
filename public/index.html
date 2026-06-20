@@ -1,0 +1,77 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Farmgate Marketplace</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-sA+e2z0b1n0q7aK2YkQm3a1Wg0i3bYkGk6t7f3mNf3o=" crossorigin=""/>
+</head>
+<body>
+  <header class="topbar">
+    <a class="hero-cta" href="index.html">🏠 Home</a>
+    <a class="hero-cta" href="admin.html">🔐 Admin</a>
+    <a class="hero-cta" href="login.html">Member login</a>
+  </header>
+  <section class="hero">
+    <div class="hero-inner">
+      <div class="hero-copy">
+        <h1>Discover nearby farms, markets, and fresh local produce</h1>
+        <p>Search local farmgate vendors, find farmers markets, and explore food producers in your area. Add your farm or market to help more customers discover your harvest.</p>
+        <div class="hero-actions">
+          <a class="hero-cta" href="signup.html">Add your farm or market</a>
+        </div>
+      </div>
+      <div class="hero-image">
+        <img src="/farmgate-logo.png" alt="Farmgate Marketplace logo">
+      </div>
+    </div>
+  </section>
+  <main class="container">
+    <div class="card controls" id="controls">
+      <div class="wide">
+        <label for="search">Search</label>
+        <input id="search" placeholder="Search name, address or product" />
+        <div style="margin-top:10px">
+        <label for="type">Type</label>
+        <select id="type"><option value="">All types</option><option value="farm">Farm</option><option value="farmgate">Farmgate</option><option value="market">Market</option></select>
+        </div>
+        <div style="margin-top:10px">
+        <label for="category">Category</label>
+        <select id="category">
+          <option value="">All categories</option>
+        </select>
+        </div>
+        <div class="control-actions" style="margin-top:12px">
+        <button id="go">Search</button>
+        <button id="browseFarms" type="button" class="secondary-btn">Browse by farm</button>
+        <button id="clear" type="button">Clear</button>
+        </div>
+      </div>
+    </div>
+    <section class="promo-grid" aria-label="Featured farm and advertisers">
+      <article class="promo-card promo-ad">
+        <span class="promo-tag">Advertiser Spot 1</span>
+        <h3>Your Brand Here</h3>
+        <p>Promote your farmstand, delivery box, or market event to local shoppers.</p>
+        <a class="promo-link" href="signup.html">Book this spot</a>
+      </article>
+      <article class="promo-card promo-ad">
+        <span class="promo-tag">Advertiser Spot 2</span>
+        <h3>Grow Local Reach</h3>
+        <p>Highlight special offers and fresh arrivals in a high-visibility placement.</p>
+        <a class="promo-link" href="signup.html">Reserve now</a>
+      </article>
+    </section>
+    <div class="info-bar">
+      <div id="status"></div>
+      <div class="pagination" id="pager"></div>
+    </div>
+    <h2 class="map-title">Map View</h2>
+    <div id="map" class="map-panel"></div>
+    <div id="list" class="grid"></div>
+  </main>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-o9N1j8kGk2bQY6Q8rH1k0s8m3e1sG6nY2pYg/2a0j2s=" crossorigin=""></script>
+  <script src="/app.js"></script>
+</body>
+</html>
