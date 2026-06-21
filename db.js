@@ -1,29 +1,41 @@
-const sqlite3 = require('sqlite3').verbose();
-const path = require('path');
-const fs = require('fs');
+const databaseUrl = process.env.DATABASE_URL || process.env.SUPABASE_DB_URL;
 
-const dataDir = path.join(__dirname, 'data');
-if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
-const dbFile = path.join(dataDir, 'db.sqlite');
-const db = new sqlite3.Database(dbFile);
+if (!databaseUrl) {
+  throw new Error('Missing DATABASE_URL (or SUPABASE_DB_URL). This app is configured for Supabase/Postgres only.');
+}
+
+function toPgSql(sql) {
+  let index = 0;
+  return sql.replace(/\?/g, () => `$${++index}`);
+}
+
+const { Pool } = require('pg');
+const pool = new Pool({
+  connectionString: databaseUrl,
+  ssl: { rejectUnauthorized: false }
+});
 
 module.exports = {
-  run(sql, params = []) {
-    return new Promise((resolve, reject) => {
-      db.run(sql, params, function (err) {
-        if (err) return reject(err);
-        resolve(this);
-      });
-    });
+  dialect: 'postgres',
+  async run(sql, params = []) {
+    let text = sql;
+    const isInsert = /^\s*insert\s+/i.test(text);
+    const hasReturning = /\breturning\b/i.test(text);
+    if (isInsert && !hasReturning) {
+      text += ' RETURNING id';
+    }
+    const result = await pool.query(toPgSql(text), params);
+    return {
+      lastID: result.rows && result.rows[0] ? result.rows[0].id || null : null,
+      changes: result.rowCount || 0
+    };
   },
-  get(sql, params = []) {
-    return new Promise((resolve, reject) => {
-      db.get(sql, params, (err, row) => (err ? reject(err) : resolve(row)));
-    });
+  async get(sql, params = []) {
+    const result = await pool.query(toPgSql(sql), params);
+    return result.rows[0];
   },
-  all(sql, params = []) {
-    return new Promise((resolve, reject) => {
-      db.all(sql, params, (err, rows) => (err ? reject(err) : resolve(rows)));
-    });
+  async all(sql, params = []) {
+    const result = await pool.query(toPgSql(sql), params);
+    return result.rows;
   }
 };

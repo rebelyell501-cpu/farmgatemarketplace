@@ -98,6 +98,7 @@ async function geocodeAddress(address) {
 }
 
 async function ensureVendorColumns() {
+  if (db.dialect === 'postgres') return;
   const cols = await db.all('PRAGMA table_info(vendors)');
   const names = new Set(cols.map(c => c.name));
   if (!names.has('password_hash')) {

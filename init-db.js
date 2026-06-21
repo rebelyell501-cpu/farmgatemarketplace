@@ -2,30 +2,33 @@ const db = require('./db');
 
 async function init() {
   await db.run(`CREATE TABLE IF NOT EXISTS vendors (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id BIGSERIAL PRIMARY KEY,
     name TEXT,
     username TEXT,
     type TEXT,
     description TEXT,
     address TEXT,
-    lat REAL,
-    lng REAL,
+    lat DOUBLE PRECISION,
+    lng DOUBLE PRECISION,
     phone TEXT,
     email TEXT,
-    created_at INTEGER,
+    created_at BIGINT,
     password_hash TEXT,
     image TEXT
   )`);
 
   await db.run(`CREATE TABLE IF NOT EXISTS products (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    vendor_id INTEGER,
+    id BIGSERIAL PRIMARY KEY,
+    vendor_id BIGINT,
     name TEXT,
     category TEXT,
-    price REAL,
+    price NUMERIC(10,2),
     description TEXT,
-    FOREIGN KEY(vendor_id) REFERENCES vendors(id)
+    FOREIGN KEY(vendor_id) REFERENCES vendors(id) ON DELETE CASCADE
   )`);
+
+  await db.run('CREATE UNIQUE INDEX IF NOT EXISTS vendors_username_lower_uniq ON vendors (lower(username))');
+  await db.run("CREATE UNIQUE INDEX IF NOT EXISTS vendors_email_lower_uniq ON vendors (lower(email)) WHERE email IS NOT NULL AND btrim(email) <> ''");
 
   const samples = [
     {
